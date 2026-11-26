@@ -32,8 +32,9 @@ namespace CallCenter
     {
         static async Task Main(string[] args)
         {
-            // User usr = new User("chp", "alk", "1234");
-            // bool isSuccess = await usr.Registration();
+            Customer usr = new Customer("chp", "alk", "1234");
+            bool isSuccess = await usr.Register();
+            Console.WriteLine(isSuccess);
             Console.ReadKey();
         }
     }
