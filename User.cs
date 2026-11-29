@@ -7,7 +7,7 @@ namespace CallCenter
     {
         protected static readonly PasswordHasher<User> PasswordHasher = new PasswordHasher<User>();
 
-        public uint? Id { get; set;}
+        public uint? Id { get; protected set;}
         public string Email { get; protected set; }
         public string UserName { get; protected set; }
         protected string Password { get;  set; }
