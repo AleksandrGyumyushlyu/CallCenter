@@ -38,7 +38,7 @@ namespace CallCenter
 
             Customer usr;
 
-            usr = await Customer.GetCustomerAsync("customerID", "7");
+            usr = await Customer.GetCustomerAsync("7", true);
             if (usr != null)
             {
                 Console.WriteLine(usr.UserName);
@@ -48,7 +48,7 @@ namespace CallCenter
                 Console.WriteLine("Null lol");
             }
 
-            usr = await Customer.GetCustomerAsync("customerEmail", "chp3");
+            usr = await Customer.GetCustomerAsync("chp3");
             if (usr != null)
             {
                 Console.WriteLine(usr.UserName);
@@ -57,6 +57,11 @@ namespace CallCenter
             {
                 Console.WriteLine("Null lol");
             }
+
+            Console.WriteLine(usr.IsRightPassword("1234"));
+            Console.WriteLine(usr.IsRightPassword("123"));
+
+            Console.Write("\n\n\nPress any key...................................");
             Console.ReadKey();
         }
     }

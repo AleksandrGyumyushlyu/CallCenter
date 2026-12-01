@@ -11,14 +11,28 @@ namespace CallCenter
             this.IsRegistered = false;
         }
 
-        public static async Task<Customer?> GetCustomerAsync(string parName, string parameter)
+        /// <summary> Will find and return an user
+        /// Either by ID either by email </summary>
+        /// <param name="parameter"> Either ID or Password </param>
+        /// <param name="searchByID"> True: Search by ID
+        /// <para> False: Search by an email (By Default) </para> </param>
+        protected static async Task<Customer?> GetCustomerAsync(string parameter, bool searchByID = false)
         {
             MySqlConnection sqlCon = new MySqlConnection();
             MySqlCommand cmd = new MySqlCommand();
             sqlCon.ConnectionString = MySqlConString;
 
-            string password, name, email;
+            string password, name, email, parName;
             uint id;
+
+            if (!searchByID)
+            {
+                parName = "customerEmail";
+            }
+            else
+            {
+                parName = "customerID";
+            }
 
             try {
                 await sqlCon.OpenAsync();
@@ -40,7 +54,7 @@ namespace CallCenter
                 password = reader["customerPassword"].ToString();
 
                 Customer customer = new Customer(email, name, password);
-                customer.Id = id;
+                customer.ID = id;
                 customer.IsRegistered = true;
                 return customer;
             }
@@ -48,6 +62,37 @@ namespace CallCenter
             {
                 Console.Error.WriteLine($"Failed to read customer: {ex}");
                 return null;
+            }
+        }
+
+        public async void RefreshData()
+        {
+            MySqlConnection sqlCon = new MySqlConnection();
+            MySqlCommand cmd = new MySqlCommand();
+            sqlCon.ConnectionString = MySqlConString;
+
+            try {
+                await sqlCon.OpenAsync();
+                cmd.Connection = sqlCon;
+
+                cmd.CommandText = $"SELECT * FROM `call_center`.`customers` WHERE(customerID = @id);";
+                cmd.Parameters.AddWithValue("@id", this.ID);
+
+                var reader = await cmd.ExecuteReaderAsync();
+                if (!await reader.ReadAsync())
+                {
+                    Console.Error.WriteLine("Failed to find current user");
+                    return;
+                }
+
+                this.Email = reader["customerEmail"].ToString();
+                this.UserName = reader["customerName"].ToString();
+                Password = reader["customerPassword"].ToString();
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to read customer: {ex}");
+                return;
             }
         }
 
@@ -82,11 +127,31 @@ namespace CallCenter
                     return isRegistered;
                 }
             }
-            Console.Error.WriteLine("Fields are empty");
+            if (!this.IsRegistered)
+            {
+                Console.Error.WriteLine("error: fields are empty");
+            }
+            else
+            {
+                Console.Error.WriteLine("error: user is already registered");
+            }
 
             return isRegistered;
         }
 
+        public override async Task<> Login()
+        {
+            MySqlConnection sqlCon = new MySqlConnection();
+            MySqlCommand cmd = new MySqlCommand();
+            sqlCon.ConnectionString = MySqlConString;
 
+            try {
+                    
+            }
+            catch (Exception ex){
+
+            }
+            return false;
+        }
     }
 }
