@@ -6,14 +6,14 @@ namespace CallCenter
         private static readonly string MySqlConString = "server=localhost;user id=root;password=josh17rog;database=call_center;";
         protected bool IsRegistered { get; set; }
 
-        public Customer(string email, string userName, string password) : base(email, userName, password)
+        public Customer(string email = "", string userName = "", string password = "") : base(email, userName, password)
         {
             this.IsRegistered = false;
         }
 
         /// <summary> Will find and return an user
         /// Either by ID either by email </summary>
-        /// <param name="parameter"> Either ID or Password </param>
+        /// <param name="parameter"> Either ID or Email </param>
         /// <param name="searchByID"> True: Search by ID
         /// <para> False: Search by an email (By Default) </para> </param>
         protected static async Task<Customer?> GetCustomerAsync(string parameter, bool searchByID = false)
@@ -139,19 +139,41 @@ namespace CallCenter
             return isRegistered;
         }
 
-        public override async Task<> Login()
+        public override async Task<bool> Login()
         {
             MySqlConnection sqlCon = new MySqlConnection();
             MySqlCommand cmd = new MySqlCommand();
             sqlCon.ConnectionString = MySqlConString;
 
-            try {
-                    
-            }
-            catch (Exception ex){
+            if (!string.IsNullOrWhiteSpace(this.Email) && !string.IsNullOrWhiteSpace(this.Password))
+            {
+                try {
+                    Customer login = await GetCustomerAsync(this.Email);
 
+                    if (!login.IsRightPassword(this.Password))
+                    {
+                        return false;
+                    }
+                    else
+                    {
+                        this.IsRegistered = true;
+                        this.Password = login.Password;
+                        this.UserName = login.UserName;
+                        this.ID = login.ID;
+                    }
+
+                    return true;
+                }
+                catch (Exception ex) {
+                    Console.Error.WriteLine($"error: failed to login: {ex}");
+                    return false;
+                }
             }
-            return false;
+            else
+            {
+                Console.Error.WriteLine("error: fields are empty");
+                return false;
+            }
         }
     }
 }

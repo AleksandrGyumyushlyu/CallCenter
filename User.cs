@@ -25,7 +25,7 @@ namespace CallCenter
             return !string.IsNullOrWhiteSpace(this.Email) && !string.IsNullOrWhiteSpace(this.UserName) && !string.IsNullOrWhiteSpace(this.Password);
         }
 
-        public bool IsRightPassword(string inputPassword)
+        protected bool IsRightPassword(string inputPassword)
         {
             if (string.IsNullOrWhiteSpace(inputPassword))
             {
@@ -40,5 +40,6 @@ namespace CallCenter
 
         public abstract Task<bool> Register();
         public abstract Task<bool> Login();
+        public abstract Task<bool> UpdateData();
     }
 }

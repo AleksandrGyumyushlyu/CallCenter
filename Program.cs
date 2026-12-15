@@ -38,8 +38,18 @@ namespace CallCenter
 
             Customer usr;
 
-            usr = await Customer.GetCustomerAsync("7", true);
-            if (usr != null)
+            usr = new Customer("chp2", "", "1234");
+            if (await usr.Login())
+            {
+                Console.WriteLine(usr.UserName);
+            }
+            else
+            {
+                Console.WriteLine("Failed to log in");
+            }
+
+            usr = new Customer("chp3", "", "1234");
+            if (await usr.Login())
             {
                 Console.WriteLine(usr.UserName);
             }
@@ -48,18 +58,8 @@ namespace CallCenter
                 Console.WriteLine("Null lol");
             }
 
-            usr = await Customer.GetCustomerAsync("chp3");
-            if (usr != null)
-            {
-                Console.WriteLine(usr.UserName);
-            }
-            else
-            {
-                Console.WriteLine("Null lol");
-            }
-
-            Console.WriteLine(usr.IsRightPassword("1234"));
-            Console.WriteLine(usr.IsRightPassword("123"));
+            // Console.WriteLine(usr.IsRightPassword("1234"));
+            // Console.WriteLine(usr.IsRightPassword("123"));
 
             Console.Write("\n\n\nPress any key...................................");
             Console.ReadKey();
