@@ -5,6 +5,7 @@ namespace CallCenter
     {
         private static readonly string MySqlConString = "server=localhost;user id=root;password=josh17rog;database=call_center;";
         protected bool IsRegistered { get; set; }
+        public int AssignedTechnichian { get; protected set; }
 
         public Customer(string email = "", string userName = "", string password = "") : base(email, userName, password)
         {
@@ -23,6 +24,7 @@ namespace CallCenter
             sqlCon.ConnectionString = MySqlConString;
 
             string password, name, email, parName;
+            int assignedTechnichian;
             uint id;
 
             if (!searchByID)
@@ -52,6 +54,10 @@ namespace CallCenter
                 email = reader["customerEmail"].ToString();
                 name = reader["customerName"].ToString();
                 password = reader["customerPassword"].ToString();
+                if (int.TryParse(reader["assignedTechnichian"].ToString(), out _))
+                {
+                    this.AssignedTechnichian = int.Parse(reader["assignedTechnichian"].ToString());
+                }
 
                 Customer customer = new Customer(email, name, password);
                 customer.ID = id;
@@ -88,6 +94,8 @@ namespace CallCenter
                 this.Email = reader["customerEmail"].ToString();
                 this.UserName = reader["customerName"].ToString();
                 Password = reader["customerPassword"].ToString();
+                
+                int.TryParse(reader["assignedTechnichian"].ToString(), out this.AssignedTechnichian);
             }
             catch (Exception ex)
             {
@@ -172,6 +180,51 @@ namespace CallCenter
             else
             {
                 Console.Error.WriteLine("error: fields are empty");
+                return false;
+            }
+        }
+
+        public override async Task<bool> UpdateData(string newEmail = "", string newUserName = "", string newPassword = "", string parameter = "", string value = "")
+        {
+            MySqlConnection sqlCon = new MySqlConnection();
+            MySqlCommand cmd = new MySqlCommand();
+            sqlCon.ConnectionString = MySqlConString;
+
+            try {
+                await sqlCon.OpenAsync();
+                cmd.Connection = sqlCon;
+
+                cmd.CommandText = $"SELECT * FROM `call_center`.`customers` WHERE(customerID = @id);";
+                cmd.Parameters.AddWithValue("@id", this.ID);
+
+                var reader = await cmd.ExecuteReaderAsync();
+                if (!await reader.ReadAsync())
+                {
+                    Console.Error.WriteLine("Failed to find current user");
+                    return false;
+                }
+
+                if (!string.IsNullOrEmpty(newEmail)) { this.Email = newEmail; }
+                if (!string.IsNullOrEmpty(newUserName)) { this.UserName = newUserName;}
+                if (!string.IsNullOrEmpty(newPassword))
+                {
+                    this.Password = newPassword;
+                    this.Password = PasswordHasher.HashPassword(this, this.Password);
+                }
+                if (parameter == "assignedTechnichian" && int.TryParse(value, out _))
+                {
+                    this.AssignedTechnichian = int.Parse(value);
+                }
+
+                cmd.CommandText = $"INSERT INTO `customers` (`customerEmail`, `customerName`, `customerPassword`, `assignedTechnichian`) VALUES (@Email, @UserName, @Password, @Tech);";
+                cmd.Parameters.AddWithValue("@Email", this.Email);
+                cmd.Parameters.AddWithValue("@UserName", this.UserName);
+                cmd.Parameters.AddWithValue("@Password", this.Password);
+                cmd.Parameters.AddWithValue("@Tech", this.AssignedTechnichian);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to read customer: {ex}");
                 return false;
             }
         }

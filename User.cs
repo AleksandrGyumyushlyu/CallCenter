@@ -40,6 +40,7 @@ namespace CallCenter
 
         public abstract Task<bool> Register();
         public abstract Task<bool> Login();
-        public abstract Task<bool> UpdateData();
+        public abstract Task<bool> UpdateData(string newEmail = "", string newUserName = "", string newPassword = "", string parameter = "", string value = "");
+        public abstract Task<bool> DeleteUser();
     }
 }
