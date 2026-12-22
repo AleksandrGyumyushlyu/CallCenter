@@ -7,7 +7,7 @@ namespace CallCenter
         protected bool IsRegistered { get; set; }
         public long AssignedTechnichian { get; protected set; }
 
-        public Customer(string email = "", string userName = "", string password = "") : base(email, userName, password)
+        public Customer(string email = "", string name = "", string password = "") : base(email, name, password)
         {
             this.IsRegistered = false;
         }
@@ -46,6 +46,7 @@ namespace CallCenter
                 var reader = await cmd.ExecuteReaderAsync();
                 if (!await reader.ReadAsync())
                 {
+                    reader.Close();
                     Console.Error.WriteLine("Failed to find user");
                     return null;
                 }
@@ -66,6 +67,8 @@ namespace CallCenter
                 Customer customer = new Customer(email, name, password);
                 customer.ID = id;
                 customer.IsRegistered = true;
+                customer.AssignedTechnichian = assignedTechnichian;
+                reader.Close();
                 return customer;
             }
             catch (Exception ex)
@@ -91,6 +94,7 @@ namespace CallCenter
                 var reader = await cmd.ExecuteReaderAsync();
                 if (!await reader.ReadAsync())
                 {
+                    reader.Close();
                     Console.Error.WriteLine("Failed to find current user");
                     return;
                 }
@@ -103,6 +107,12 @@ namespace CallCenter
                 {
                     this.AssignedTechnichian = long.Parse(reader["assignedTechnichian"].ToString());
                 }
+                else
+                {
+                    this.AssignedTechnichian = -1;
+                }
+
+                reader.Close();
             }
             catch (Exception ex)
             {
@@ -134,6 +144,21 @@ namespace CallCenter
 
                     isRegistered = await cmd.ExecuteNonQueryAsync() > 0;
                     this.IsRegistered = isRegistered;
+                    this.AssignedTechnichian = -1;
+
+
+                    cmd.CommandText = $"SELECT * FROM `call_center`.`customers` WHERE(customerEmail = @Email);";
+                    var reader = await cmd.ExecuteReaderAsync();
+                    if (!await reader.ReadAsync())
+                    {
+                        reader.Close();
+                        Console.Error.WriteLine("Failed to find current user");
+                        this.IsRegistered = false;
+                        return false;
+                    }
+
+                    this.ID = uint.Parse(reader["customerID"].ToString());
+                    reader.Close();
                     return isRegistered;
                 } // In case of fail
                 catch (Exception ex){
@@ -193,11 +218,16 @@ namespace CallCenter
             }
         }
 
-        public override async Task<bool> UpdateData(string newEmail = "", string newUserName = "", string newPassword = "", string value = "")
+        public override async Task<bool> UpdateData(string email = "", string name = "", string password = "", string techID = "")
         {
             MySqlConnection sqlCon = new MySqlConnection();
             MySqlCommand cmd = new MySqlCommand();
             sqlCon.ConnectionString = MySqlConString;
+
+            string newEmail = email;
+            string newUserName = name;
+            string newPassword = password;
+            string value = techID;
 
             try {
                 await sqlCon.OpenAsync();
@@ -209,6 +239,7 @@ namespace CallCenter
                 var reader = await cmd.ExecuteReaderAsync();
                 if (!await reader.ReadAsync())
                 {
+                    reader.Close();
                     Console.Error.WriteLine("Failed to find current user");
                     return false;
                 }
@@ -218,14 +249,16 @@ namespace CallCenter
                 if (!string.IsNullOrEmpty(newPassword))
                 {
                     this.Password = newPassword;
-                    this.Password = PasswordHasher.HashPassword(this, this.Password);
+                    this.Password = PasswordHasher.HashPassword(this, this.Password);;
                 }
                 if (long.TryParse(value, out _))
                 {
                     this.AssignedTechnichian = long.Parse(value);
                 }
 
-                using var updateCmd = new MySqlCommand(@"UPDATE `call_center`.`customers` SET `customerEmail` = @Email, `customerName` = @UserName, `customerPassword` = @Password, `assignedTechnichian` = @Tech WHERE `customerID` = @id;", sqlCon);
+                reader.Close();
+
+                cmd.CommandText = $"UPDATE `call_center`.`customers` SET `customerEmail` = @Email, `customerName` = @UserName, `customerPassword` = @Password, `assignedTechnichian` = @Tech WHERE `customerID` = @id;";
                 cmd.Parameters.AddWithValue("@Email", this.Email);
                 cmd.Parameters.AddWithValue("@UserName", this.UserName);
                 cmd.Parameters.AddWithValue("@Password", this.Password);
@@ -235,7 +268,7 @@ namespace CallCenter
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Failed to read customer: {ex}");
+                Console.Error.WriteLine($"Failed to update customer: {ex}");
                 return false;
             }
         }
@@ -245,6 +278,7 @@ namespace CallCenter
             MySqlConnection sqlCon = new MySqlConnection();
             MySqlCommand cmd = new MySqlCommand();
             sqlCon.ConnectionString = MySqlConString;
+            bool isDeleted = false;
 
             try {
                 await sqlCon.OpenAsync();
@@ -253,11 +287,21 @@ namespace CallCenter
                 cmd.CommandText = $"DELETE FROM `call_center`.`customers` WHERE `customerID` = @id;";
                 cmd.Parameters.AddWithValue("@id", this.ID);
 
-                return await cmd.ExecuteNonQueryAsync() > 0;
+                isDeleted = await cmd.ExecuteNonQueryAsync() > 0;
+                if (isDeleted)
+                {
+                    this.Email = "";
+                    this.UserName = "";
+                    this.IsRegistered = false;
+                    this.ID = null;
+                    this.Password = "";
+                }
+
+                return isDeleted;
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Failed to read customer: {ex}");
+                Console.WriteLine($"Failed to delete customer: {ex}");
                 return false;
             }
 

@@ -36,30 +36,48 @@ namespace CallCenter
             // bool isSuccess = await usr.Register();
             // Console.WriteLine(isSuccess);
 
-            Customer usr;
+            // Customer cust;
+            //
+            // cust = new Customer(email: "chp1", password: "1234");
+            // await cust.Login();
+            // Console.WriteLine(cust.UserName);
+            //
+            // Console.ReadKey();
+            //
+            // await cust.UpdateData(name: "Liav");
+            // Console.WriteLine(cust.UserName);
+            //
+            // Console.ReadKey();
+            //
+            // await cust.DeleteUser();
 
-            usr = new Customer("chp2", "", "1234");
-            if (await usr.Login())
-            {
-                Console.WriteLine(usr.UserName);
-            }
-            else
-            {
-                Console.WriteLine("Failed to log in");
-            }
+            // usr = new Customer("chp1", "alk1", "123");
+            //
+            // usr = new Customer("chp2", "", "1234");
+            // if (await usr.Login())
+            // {
+            //     Console.WriteLine(usr.UserName);
+            //     await usr.DeleteUser();
+            // }
+            // else
+            // {
+            //     Console.WriteLine("Failed to log in");
+            // }
 
-            usr = new Customer("chp3", "", "1234");
-            if (await usr.Login())
-            {
-                Console.WriteLine(usr.UserName);
-            }
-            else
-            {
-                Console.WriteLine("Null lol");
-            }
+            // usr = new Customer("chp3", "", "1234");
+            // if (await usr.Login())
+            // {
+            //     Console.WriteLine(usr.UserName);
+            // }
+            // else
+            // {
+            //     Console.WriteLine("Failed to log in");
+            // }
 
-            // Console.WriteLine(usr.IsRightPassword("1234"));
-            // Console.WriteLine(usr.IsRightPassword("123"));
+            Technician tech;
+
+            tech = new Technician(email: "LiavOved", password: "123");
+            tech.Login();
 
             Console.Write("\n\n\nPress any key...................................");
             Console.ReadKey();
