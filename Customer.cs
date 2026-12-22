@@ -5,7 +5,7 @@ namespace CallCenter
     {
         private static readonly string MySqlConString = "server=localhost;user id=root;password=josh17rog;database=call_center;";
         protected bool IsRegistered { get; set; }
-        public int AssignedTechnichian { get; protected set; }
+        public long AssignedTechnichian { get; protected set; }
 
         public Customer(string email = "", string userName = "", string password = "") : base(email, userName, password)
         {
@@ -24,7 +24,7 @@ namespace CallCenter
             sqlCon.ConnectionString = MySqlConString;
 
             string password, name, email, parName;
-            int assignedTechnichian;
+            long assignedTechnichian;
             uint id;
 
             if (!searchByID)
@@ -54,9 +54,13 @@ namespace CallCenter
                 email = reader["customerEmail"].ToString();
                 name = reader["customerName"].ToString();
                 password = reader["customerPassword"].ToString();
-                if (int.TryParse(reader["assignedTechnichian"].ToString(), out _))
+                if (long.TryParse(reader["assignedTechnichian"].ToString(), out _))
                 {
-                    this.AssignedTechnichian = int.Parse(reader["assignedTechnichian"].ToString());
+                    assignedTechnichian = long.Parse(reader["assignedTechnichian"].ToString());
+                }
+                else
+                {
+                    assignedTechnichian = -1;
                 }
 
                 Customer customer = new Customer(email, name, password);
@@ -94,8 +98,11 @@ namespace CallCenter
                 this.Email = reader["customerEmail"].ToString();
                 this.UserName = reader["customerName"].ToString();
                 Password = reader["customerPassword"].ToString();
-                
-                int.TryParse(reader["assignedTechnichian"].ToString(), out this.AssignedTechnichian);
+
+                if (long.TryParse(reader["assignedTechnichian"].ToString(), out _))
+                {
+                    this.AssignedTechnichian = long.Parse(reader["assignedTechnichian"].ToString());
+                }
             }
             catch (Exception ex)
             {
@@ -160,6 +167,7 @@ namespace CallCenter
 
                     if (!login.IsRightPassword(this.Password))
                     {
+                        login = null;
                         return false;
                     }
                     else
@@ -168,6 +176,7 @@ namespace CallCenter
                         this.Password = login.Password;
                         this.UserName = login.UserName;
                         this.ID = login.ID;
+                        this.AssignedTechnichian = login.AssignedTechnichian;
                     }
 
                     return true;
@@ -184,7 +193,7 @@ namespace CallCenter
             }
         }
 
-        public override async Task<bool> UpdateData(string newEmail = "", string newUserName = "", string newPassword = "", string parameter = "", string value = "")
+        public override async Task<bool> UpdateData(string newEmail = "", string newUserName = "", string newPassword = "", string value = "")
         {
             MySqlConnection sqlCon = new MySqlConnection();
             MySqlCommand cmd = new MySqlCommand();
@@ -211,22 +220,47 @@ namespace CallCenter
                     this.Password = newPassword;
                     this.Password = PasswordHasher.HashPassword(this, this.Password);
                 }
-                if (parameter == "assignedTechnichian" && int.TryParse(value, out _))
+                if (long.TryParse(value, out _))
                 {
-                    this.AssignedTechnichian = int.Parse(value);
+                    this.AssignedTechnichian = long.Parse(value);
                 }
 
-                cmd.CommandText = $"INSERT INTO `customers` (`customerEmail`, `customerName`, `customerPassword`, `assignedTechnichian`) VALUES (@Email, @UserName, @Password, @Tech);";
+                using var updateCmd = new MySqlCommand(@"UPDATE `call_center`.`customers` SET `customerEmail` = @Email, `customerName` = @UserName, `customerPassword` = @Password, `assignedTechnichian` = @Tech WHERE `customerID` = @id;", sqlCon);
                 cmd.Parameters.AddWithValue("@Email", this.Email);
                 cmd.Parameters.AddWithValue("@UserName", this.UserName);
                 cmd.Parameters.AddWithValue("@Password", this.Password);
                 cmd.Parameters.AddWithValue("@Tech", this.AssignedTechnichian);
+    
+                return await cmd.ExecuteNonQueryAsync() > 0;
             }
             catch (Exception ex)
             {
                 Console.Error.WriteLine($"Failed to read customer: {ex}");
                 return false;
             }
+        }
+
+        public override async Task<bool> DeleteUser()
+        {
+            MySqlConnection sqlCon = new MySqlConnection();
+            MySqlCommand cmd = new MySqlCommand();
+            sqlCon.ConnectionString = MySqlConString;
+
+            try {
+                await sqlCon.OpenAsync();
+                cmd.Connection = sqlCon;
+
+                cmd.CommandText = $"DELETE FROM `call_center`.`customers` WHERE `customerID` = @id;";
+                cmd.Parameters.AddWithValue("@id", this.ID);
+
+                return await cmd.ExecuteNonQueryAsync() > 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to read customer: {ex}");
+                return false;
+            }
+
         }
     }
 }
