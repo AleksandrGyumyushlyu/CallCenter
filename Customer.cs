@@ -78,6 +78,67 @@ namespace CallCenter
             }
         }
 
+        public static async Task<List<Customer>> GetAllCustomers()
+        {
+            List<Customer> customers = new List<Customer>();
+
+            using var sqlCon = new MySqlConnection(MySqlConString);
+            using var cmd = new MySqlCommand("SELECT * FROM `call_center`.`customers`;", sqlCon);
+
+            try
+            {
+                await sqlCon.OpenAsync();
+                using var reader = await cmd.ExecuteReaderAsync();
+
+                while (await reader.ReadAsync())
+                {
+                    uint id = uint.Parse(reader["customerID"].ToString()!);
+                    string email = reader["customerEmail"].ToString() ?? string.Empty;
+                    string name = reader["customerName"].ToString() ?? string.Empty;
+                    string password = reader["customerPassword"].ToString() ?? string.Empty;
+
+                    long assignedTechnichian = long.TryParse(reader["assignedTechnichian"]?.ToString(), out long techId)
+                        ? techId
+                        : -1;
+
+                    Customer customer = new Customer(email, name, password)
+                    {
+                        ID = id,
+                        IsRegistered = true,
+                        AssignedTechnichian = assignedTechnichian
+                    };
+
+                    customers.Add(customer);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to load customers: {ex}");
+            }
+
+            return customers;
+        }
+
+        public static async Task<List<Customer>> GetCustomersWithTechnician()
+        {
+            List<Customer> allCustomers = await GetAllCustomers();
+            return allCustomers
+                .Where(customer => customer.AssignedTechnichian != -1)
+                .ToList();
+        }
+
+        public static List<Customer> GetUnassignedCustomers(IEnumerable<Customer> customers)
+        {
+            if (customers == null)
+            {
+                return new List<Customer>();
+            }
+
+            return customers
+                .Where(customer => customer.AssignedTechnichian == -1)
+                .ToList();
+        }
+
         public async void RefreshData()
         {
             MySqlConnection sqlCon = new MySqlConnection();
@@ -263,7 +324,7 @@ namespace CallCenter
                 cmd.Parameters.AddWithValue("@UserName", this.UserName);
                 cmd.Parameters.AddWithValue("@Password", this.Password);
                 cmd.Parameters.AddWithValue("@Tech", this.AssignedTechnichian);
-    
+
                 return await cmd.ExecuteNonQueryAsync() > 0;
             }
             catch (Exception ex)

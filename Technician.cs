@@ -70,6 +70,44 @@ namespace CallCenter
             }
         }
 
+        public static async Task<List<Technician>> GetAllTechnicians()
+        {
+            List<Technician> technicians = new List<Technician>();
+
+            using var sqlCon = new MySqlConnection(MySqlConString);
+            using var cmd = new MySqlCommand("SELECT * FROM `call_center`.`technicians`;", sqlCon);
+
+            try
+            {
+                await sqlCon.OpenAsync();
+                using var reader = await cmd.ExecuteReaderAsync();
+
+                while (await reader.ReadAsync())
+                {
+                    uint id = uint.Parse(reader["techID"].ToString()!);
+                    string email = reader["techEmail"].ToString() ?? string.Empty;
+                    string name = reader["techName"].ToString() ?? string.Empty;
+                    string password = reader["techPassword"].ToString() ?? string.Empty;
+                    string title = reader["techTitle"]?.ToString() ?? string.Empty;
+
+                    Technician tech = new Technician(email, name, password)
+                    {
+                        ID = id,
+                        IsRegistered = true,
+                        Title = title
+                    };
+
+                    technicians.Add(tech);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to load technicians: {ex}");
+            }
+
+            return technicians;
+        }
+
         public async void RefreshData()
         {
             MySqlConnection sqlCon = new MySqlConnection();
