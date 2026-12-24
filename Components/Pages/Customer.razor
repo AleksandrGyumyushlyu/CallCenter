@@ -1,0 +1,109 @@
+﻿@page "/customer"
+@rendermode InteractiveServer
+@inject CallCenter.SessionService Session
+@inject NavigationManager Nav
+
+<PageTitle>Customer Dashboard — ElectroAid</PageTitle>
+
+<div class="ea-container">
+    @if (currentCustomer == null)
+    {
+        <div class="ea-card">
+            <p class="ea-muted">Loading your profile...</p>
+        </div>
+    }
+    else
+    {
+        <div class="ea-topbar">
+            <div>
+                <span class="ea-role-tag">Customer Portal</span>
+                <h2 style="margin: 0.35rem 0 0;">Hello, @currentCustomer.UserName</h2>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+                <a class="ea-btn ea-btn-ghost" href="/">Home</a>
+                <button class="ea-btn ea-btn-ghost" @onclick="Logout">Log Out</button>
+            </div>
+        </div>
+
+        @if (currentCustomer.AssignedTechnichian != -1)
+        {
+            <div class="ea-card">
+                <h3 style="margin-top: 0;">🚑 Technician Dispatched!</h3>
+                <div class="ea-alert ea-alert-success">
+                    A technician (ID: <strong>@currentCustomer.AssignedTechnichian</strong>) is currently assigned to your home visit.
+                    Please stand by while they handle your request.
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="ea-card">
+                <h3 style="margin-top: 0;">Request a Home Technician</h3>
+                <p class="ea-muted" style="margin-bottom: 1.5rem;">
+                    Select an available specialist below to dispatch them to your location.
+                </p>
+
+                @if (technicians.Count == 0)
+                {
+                    <p class="ea-muted">No technicians are registered yet.</p>
+                }
+                else
+                {
+                    @foreach (var tech in technicians)
+                    {
+                        <div class="ea-list-item">
+                            <div>
+                                <strong>@tech.UserName</strong>
+                                <div class="ea-muted">@tech.Title • ID: @tech.ID</div>
+                            </div>
+                            <button class="ea-btn ea-btn-emergency" @onclick="() => OrderTechnician(tech.ID!.Value)">
+                                Dispatch Tech
+                            </button>
+                        </div>
+                    }
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private CallCenter.Customer? currentCustomer;
+    private List<CallCenter.Technician> technicians = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Restore customer session after initial render
+            var (id, role) = await Session.GetUserAsync();
+            if (id == null || role != "Customer")
+            {
+                Nav.NavigateTo("/login");
+                return;
+            }
+
+            currentCustomer = await CallCenter.Customer.GetCustomerAsync(id.Value.ToString(), searchByID: true);
+            technicians = await CallCenter.Technician.GetAllTechnicians();
+            StateHasChanged();
+        }
+    }
+
+    private async Task OrderTechnician(uint techId)
+    {
+        if (currentCustomer == null) return;
+
+        // Assign the chosen technician's ID to the customer record
+        bool updated = await currentCustomer.UpdateData(techID: techId.ToString());
+        if (updated)
+        {
+            StateHasChanged();
+        }
+    }
+
+    private async Task Logout()
+    {
+        await Session.LogoutAsync();
+        Nav.NavigateTo("/login");
+    }
+}

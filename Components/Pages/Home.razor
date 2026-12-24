@@ -1,7 +1,78 @@
 ﻿@page "/"
+@rendermode InteractiveServer
+@inject CallCenter.SessionService Session
+@inject NavigationManager Nav
 
-<PageTitle>Home</PageTitle>
+<PageTitle>ElectroAid — Emergency Electronics Repair</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="ea-container">
+    <section class="ea-hero">
+        <div class="ea-badge">⚡ 24/7 Electronic Ambulance</div>
+        <h1>Your Electronics Broke?<br />We Dispatch a Tech to Your Door.</h1>
+        <p>
+            Laptop dead, PC won't boot, or home gear acting up? Request a certified on-site technician
+            in seconds — fast diagnostics and repair right at your home.
+        </p>
 
-Welcome to your new app.
+        <div class="ea-actions">
+            @if (isLoggedIn)
+            {
+                <a class="ea-btn ea-btn-emergency" href="@dashboardUrl">Go to My Dashboard</a>
+                <button class="ea-btn ea-btn-outline" @onclick="Logout">Log Out</button>
+            }
+            else
+            {
+                <a class="ea-btn ea-btn-emergency" href="/register">Call a Technician Now</a>
+                <a class="ea-btn ea-btn-outline" href="/login">Log In</a>
+            }
+        </div>
+    </section>
+
+    <div class="ea-grid">
+        <div class="ea-card">
+            <h3>🚑 Fast On-Site Dispatch</h3>
+            <p class="ea-muted">
+                Choose a specialist directly from our live roster. Once assigned, your technician sees your request immediately.
+            </p>
+        </div>
+        <div class="ea-card">
+            <h3>🛠️ Certified Technicians</h3>
+            <p class="ea-muted">
+                From interns to senior engineers, every technician handles diagnostics, repairs, and clears completed calls cleanly.
+            </p>
+        </div>
+        <div class="ea-card">
+            <h3>🔒 Secure Accounts</h3>
+            <p class="ea-muted">
+                Sign in as a Customer to book a repair or as a Technician to manage and complete active home visits.
+            </p>
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool isLoggedIn = false;
+    private string dashboardUrl = "/login";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var (id, role) = await Session.GetUserAsync();
+            if (id != null && !string.IsNullOrEmpty(role))
+            {
+                isLoggedIn = true;
+                dashboardUrl = role == "Customer" ? "/customer" : "/technician";
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task Logout()
+    {
+        await Session.LogoutAsync();
+        isLoggedIn = false;
+        dashboardUrl = "/login";
+        StateHasChanged();
+    }
+}

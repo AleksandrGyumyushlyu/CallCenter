@@ -1,0 +1,107 @@
+﻿@page "/technician"
+@rendermode InteractiveServer
+@inject CallCenter.SessionService Session
+@inject NavigationManager Nav
+
+<PageTitle>Technician Dashboard — ElectroAid</PageTitle>
+
+<div class="ea-container">
+    @if (currentTech == null)
+    {
+        <div class="ea-card">
+            <p class="ea-muted">Loading your workspace...</p>
+        </div>
+    }
+    else
+    {
+        <div class="ea-topbar">
+            <div>
+                <span class="ea-role-tag">Technician Portal</span>
+                <h2 style="margin: 0.35rem 0 0;">@currentTech.UserName</h2>
+                <div class="ea-muted">@currentTech.Title • Tech ID: @currentTech.ID</div>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+                <a class="ea-btn ea-btn-ghost" href="/">Home</a>
+                <button class="ea-btn ea-btn-ghost" @onclick="Logout">Log Out</button>
+            </div>
+        </div>
+
+        <div class="ea-card">
+            <h3 style="margin-top: 0;">Active Service Calls</h3>
+            <p class="ea-muted" style="margin-bottom: 1.5rem;">
+                Customers currently waiting for your home visit. Click <strong>Mark Completed</strong> once the repair is done.
+            </p>
+
+            @if (orders.Count == 0)
+            {
+                <div class="ea-alert ea-alert-success">
+                    All caught up! You have no active service calls right now.
+                </div>
+            }
+            else
+            {
+                @foreach (var customer in orders)
+                {
+                    <div class="ea-list-item">
+                        <div>
+                            <strong>@customer.UserName</strong>
+                            <div class="ea-muted">@customer.Email • Customer ID: @customer.ID</div>
+                        </div>
+                        <button class="ea-btn ea-btn-success" @onclick="() => CompleteOrder(customer)">
+                            Mark Completed
+                        </button>
+                    </div>
+                }
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private CallCenter.Technician? currentTech;
+    private List<CallCenter.Customer> orders = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Restore technician session after initial render
+            var (id, role) = await Session.GetUserAsync();
+            if (id == null || role != "Technician")
+            {
+                Nav.NavigateTo("/login");
+                return;
+            }
+
+            currentTech = await CallCenter.Technician.GetTechAsync(id.Value.ToString(), searchByID: true);
+            await LoadOrders();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadOrders()
+    {
+        if (currentTech?.ID == null) return;
+
+        // Filter assigned customers by the logged-in technician's ID
+        var allWithTech = await CallCenter.Customer.GetCustomersWithTechnician();
+        orders = allWithTech.Where(c => c.AssignedTechnichian == currentTech.ID).ToList();
+    }
+
+    private async Task CompleteOrder(CallCenter.Customer customer)
+    {
+        // Reset assignedTechnichian back to -1 to clear the order
+        bool updated = await customer.UpdateData(techID: "-1");
+        if (updated)
+        {
+            orders.Remove(customer);
+            StateHasChanged();
+        }
+    }
+
+    private async Task Logout()
+    {
+        await Session.LogoutAsync();
+        Nav.NavigateTo("/login");
+    }
+}

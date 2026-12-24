@@ -1,0 +1,82 @@
+@page "/login"
+@rendermode InteractiveServer
+@inject NavigationManager Nav
+@inject CallCenter.SessionService Session
+
+<PageTitle>Log In — ElectroAid</PageTitle>
+
+<div class="ea-container">
+    <div class="ea-auth-card">
+        <h2>Welcome Back</h2>
+        <p class="ea-muted" style="margin-bottom: 1.5rem;">
+            Sign in to access your ElectroAid dashboard.
+        </p>
+
+        <div class="ea-field">
+            <label>Sign In As</label>
+            <select class="ea-select" @bind="role">
+                <option value="Customer">Customer</option>
+                <option value="Technician">Technician</option>
+            </select>
+        </div>
+
+        <div class="ea-field">
+            <label>Email Address</label>
+            <input class="ea-input" @bind="email" placeholder="you@example.com" type="email" />
+        </div>
+
+        <div class="ea-field">
+            <label>Password</label>
+            <input class="ea-input" @bind="password" placeholder="Enter your password" type="password" />
+        </div>
+
+        <button class="ea-btn ea-btn-primary ea-full" @onclick="HandleLogin">Log In</button>
+
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <div class="ea-alert ea-alert-error">@message</div>
+        }
+
+        <p class="ea-muted" style="text-align: center; margin-top: 1.25rem;">
+            New to ElectroAid? <a href="/register">Create an account</a>
+        </p>
+    </div>
+</div>
+
+@code {
+    private string role = "Customer";
+    private string email = "";
+    private string password = "";
+    private string message = "";
+
+    private async Task HandleLogin()
+    {
+        message = "";
+        bool success = false;
+        uint? userId = null;
+
+        if (role == "Customer")
+        {
+            var customer = new CallCenter.Customer(email, "", password);
+            success = await customer.Login();
+            userId = customer.ID;
+        }
+        else
+        {
+            var tech = new CallCenter.Technician(email, "", password);
+            success = await tech.Login();
+            userId = tech.ID;
+        }
+
+        if (success && userId.HasValue)
+        {
+            // Store user ID and role in session storage
+            await Session.SetUserAsync(userId.Value, role);
+            Nav.NavigateTo(role == "Customer" ? "/customer" : "/technician");
+        }
+        else
+        {
+            message = "Invalid email or password.";
+        }
+    }
+}       

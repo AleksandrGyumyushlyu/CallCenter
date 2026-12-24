@@ -17,7 +17,7 @@ namespace CallCenter
         /// <param name="parameter"> Either ID or Email </param>
         /// <param name="searchByID"> True: Search by ID
         /// <para> False: Search by an email (By Default) </para> </param>
-        protected static async Task<Customer?> GetCustomerAsync(string parameter, bool searchByID = false)
+        public static async Task<Customer?> GetCustomerAsync(string parameter, bool searchByID = false)
         {
             MySqlConnection sqlCon = new MySqlConnection();
             MySqlCommand cmd = new MySqlCommand();
@@ -251,7 +251,7 @@ namespace CallCenter
                 try {
                     Customer login = await GetCustomerAsync(this.Email);
 
-                    if (!login.IsRightPassword(this.Password))
+                    if (login == null || !login.IsRightPassword(this.Password))
                     {
                         login = null;
                         return false;
